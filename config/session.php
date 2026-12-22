@@ -198,4 +198,19 @@ return [
 
     'same_site' => 'lax',
 
+    /*
+    |--------------------------------------------------------------------------
+    | Session Serialization
+    |--------------------------------------------------------------------------
+    |
+    | This value controls the serialization strategy for session data. Using
+    | "php" allows storing PHP objects in the session, but is vulnerable to
+    | "gadget chain" serialization attacks if the APP_KEY is ever leaked.
+    |
+    | Supported: "json", "php"
+    |
+    */
+
+    'serialization' => 'json',
+
 ];

@@ -77,3 +77,32 @@ jobs:
         run: |
           if [ -f vendor/bin/phpstan ]; then vendor/bin/phpstan analyse; fi
           if [ -f vendor/bin/pint ]; then vendor/bin/pint --test; fi
+
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scanning (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+
+      - name: Composer security audit
+        run: composer audit --locked
+
+      - name: NPM security audit (if lockfile exists)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm audit --audit-level=high
+          fi

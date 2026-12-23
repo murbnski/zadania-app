@@ -6,6 +6,10 @@ services:
     volumes:
       - ./:/var/www/html
     working_dir: /var/www/html
+    # On a fresh server vendor/ appears only after "composer install", so wait for it.
+    command: sh -c "until [ -f vendor/autoload.php ]; do sleep 2; done; exec php artisan serve --host=0.0.0.0 --port=8000"
+    init: true
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy

@@ -2,23 +2,31 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
      * Seed the application's database.
-     *
-     * @return void
      */
-    public function run()
+    public function run(): void
     {
-        // \App\Models\User::factory(10)->create();
+        // The passwords below are public, so these accounts must never exist in production.
+        if (app()->isProduction()) {
+            $this->command?->warn('Pominięto konta testowe w środowisku produkcyjnym.');
 
-        // \App\Models\User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+            return;
+        }
+
+        User::updateOrCreate(
+            ['email' => 'admin@intranet.local'],
+            ['name' => 'Administrator', 'password' => 'Admin123!'],
+        );
+
+        User::updateOrCreate(
+            ['email' => 'user@intranet.local'],
+            ['name' => 'Użytkownik', 'password' => 'User123!'],
+        );
     }
 }

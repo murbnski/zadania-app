@@ -1,18 +1,18 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by bootstrap/app.php within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware('auth')->group(function () {
+    Route::view('/', 'home')->name('home');
+    Route::view('/poradnik-cmp', 'cmp.index')->name('cmp.index');
+    Route::view('/uzytkownicy', 'users.index')->name('users.index');
+    Route::view('/uprawnienia', 'permissions.index')->name('permissions.index');
+
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 });

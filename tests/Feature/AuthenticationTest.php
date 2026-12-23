@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class AuthenticationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function pages(): array
+    {
+        return [
+            'start' => ['/', 'Start'],
+            'poradnik' => ['/poradnik-cmp', 'Poradnik CMP'],
+            'użytkownicy' => ['/uzytkownicy', 'Użytkownicy'],
+            'uprawnienia' => ['/uprawnienia', 'Uprawnienia'],
+        ];
+    }
+
+    #[DataProvider('pages')]
+    public function test_guest_is_redirected_to_login(string $url): void
+    {
+        $this->get($url)->assertRedirect('/login');
+    }
+
+    #[DataProvider('pages')]
+    public function test_logged_in_user_sees_page_and_own_name(string $url, string $heading): void
+    {
+        $user = User::factory()->create(['name' => 'Anna']);
+
+        $this->actingAs($user)->get($url)
+            ->assertOk()
+            ->assertSee($heading)
+            ->assertSee('Anna')
+            ->assertSee('Wyloguj');
+    }
+
+    public function test_login_form_is_visible_only_to_guests(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('Zaloguj się');
+
+        $this->actingAs(User::factory()->create())->get('/login')->assertRedirect('/');
+    }
+
+    public function test_login_redirects_to_the_requested_page(): void
+    {
+        $user = User::factory()->create();
+
+        $this->get('/uzytkownicy');
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/uzytkownicy');
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_wrong_password_shows_polish_error(): void
+    {
+        $user = User::factory()->create();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'zle-haslo'])
+            ->assertSessionHasErrors(['email' => 'Nieprawidłowy adres e-mail lub hasło.']);
+
+        $this->assertGuest();
+    }
+
+    public function test_login_fields_are_validated(): void
+    {
+        $this->post('/login', ['email' => 'niepoprawny'])->assertSessionHasErrors([
+            'email' => 'Pole adres e-mail musi być poprawnym adresem e-mail.',
+            'password' => 'Pole hasło jest wymagane.',
+        ]);
+    }
+
+    public function test_login_is_blocked_after_too_many_attempts(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'zle-haslo']);
+        }
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_user_can_log_out(): void
+    {
+        $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/login');
+
+        $this->assertGuest();
+    }
+
+    public function test_seeded_accounts_can_log_in(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        foreach (['admin@intranet.local' => 'Admin123!', 'user@intranet.local' => 'User123!'] as $email => $password) {
+            $this->post('/login', ['email' => $email, 'password' => $password])->assertRedirect('/');
+            $this->post('/logout');
+        }
+    }
+
+    public function test_test_accounts_are_not_seeded_in_production(): void
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+
+        (new DatabaseSeeder)->run();
+
+        $this->assertDatabaseCount('users', 0);
+    }
+}

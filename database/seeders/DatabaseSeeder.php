@@ -47,6 +47,6 @@ class DatabaseSeeder extends Seeder
         $admin->permissions()->sync(Permission::all());
         $user->permissions()->sync(Permission::where(['module' => 'guide', 'action' => 'view'])->get());
 
-        $this->call(TestUsersSeeder::class);
+        $this->call([TestUsersSeeder::class, GuideSeeder::class]);
     }
 }

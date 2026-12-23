@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\GuideCategory;
+use App\Models\GuideItem;
+use App\Models\User;
+use Database\Seeders\GuideSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class GuideTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+    }
+
+    private function actingAsReader(): void
+    {
+        $this->actingAs(User::factory()->withPermissions('guide:view')->create());
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function item(array $attributes): GuideItem
+    {
+        return GuideCategory::firstOrCreate(['name' => 'Kategoria'])
+            ->items()
+            ->create($attributes + ['title' => 'Materiał']);
+    }
+
+    public function test_guide_and_its_files_require_view_permission(): void
+    {
+        Storage::disk('local')->put('guide/a.pdf', '%PDF-1.4');
+        $item = $this->item(['type' => 'pdf', 'file_path' => 'guide/a.pdf', 'thumbnail' => 'guide/a.pdf']);
+        $urls = ['/cmp-guide', "/cmp-guide/{$item->id}/file", "/cmp-guide/{$item->id}/thumbnail"];
+
+        foreach ($urls as $url) {
+            $this->get($url)->assertRedirect('/login');
+        }
+
+        $this->actingAs(User::factory()->create());
+
+        foreach ($urls as $url) {
+            $this->get($url)->assertForbidden();
+        }
+    }
+
+    public function test_categories_are_sorted_and_empty_ones_hidden(): void
+    {
+        foreach (['Zdrowie' => 2, 'Administracja' => 1, 'Pusta' => 0] as $name => $count) {
+            $category = GuideCategory::create(['name' => $name]);
+
+            for ($i = 0; $i < $count; $i++) {
+                $category->items()->create(['title' => "Materiał $i", 'type' => 'link', 'link' => 'https://example.com']);
+            }
+        }
+
+        $this->actingAsReader();
+
+        $this->get('/cmp-guide')->assertOk()
+            ->assertSeeInOrder(['Administracja (1)', 'Zdrowie (2)'])
+            ->assertDontSee('Pusta');
+    }
+
+    public function test_empty_guide_shows_a_message(): void
+    {
+        $this->actingAsReader();
+
+        $this->get('/cmp-guide')->assertOk()->assertSee('Nie ma jeszcze żadnych materiałów.');
+    }
+
+    public function test_only_http_links_are_rendered(): void
+    {
+        $this->item(['type' => 'link', 'link' => 'https://example.com/strona']);
+        $this->item(['type' => 'link', 'link' => 'javascript:alert(1)']);
+        $this->actingAsReader();
+
+        $this->get('/cmp-guide')
+            ->assertSee('href="https://example.com/strona"', false)
+            ->assertDontSee('javascript:alert');
+    }
+
+    public function test_pdf_opens_in_the_browser_and_other_files_are_downloaded(): void
+    {
+        Storage::disk('local')->put('guide/a.pdf', '%PDF-1.4');
+        Storage::disk('local')->put('guide/strona.html', '<script>alert(1)</script>');
+        $pdf = $this->item(['type' => 'pdf', 'file_path' => 'guide/a.pdf']);
+        $file = $this->item(['type' => 'file', 'title' => 'Mój plik', 'file_path' => 'guide/strona.html']);
+        $this->actingAsReader();
+
+        $this->get("/cmp-guide/{$pdf->id}/file")->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeaderMissing('Content-Disposition');
+        $this->get("/cmp-guide/{$file->id}/file")->assertOk()->assertDownload('moj-plik.html');
+    }
+
+    public function test_video_supports_seeking(): void
+    {
+        Storage::disk('local')->put('guide/film.mp4', '0123456789');
+        $video = $this->item(['type' => 'video', 'file_path' => 'guide/film.mp4']);
+        $this->actingAsReader();
+
+        $this->get("/cmp-guide/{$video->id}/file", ['Range' => 'bytes=2-5'])
+            ->assertStatus(206)
+            ->assertHeader('Content-Range', 'bytes 2-5/10');
+    }
+
+    public function test_missing_files_and_external_items_return_not_found(): void
+    {
+        $missing = $this->item(['type' => 'pdf', 'file_path' => 'guide/brak.pdf']);
+        $link = $this->item(['type' => 'link', 'link' => 'https://example.com']);
+        $this->actingAsReader();
+
+        $this->get("/cmp-guide/{$missing->id}/file")->assertNotFound();
+        $this->get("/cmp-guide/{$missing->id}/thumbnail")->assertNotFound();
+        $this->get("/cmp-guide/{$link->id}/file")->assertNotFound();
+    }
+
+    public function test_seeder_adds_working_samples_once(): void
+    {
+        $this->seed(GuideSeeder::class);
+        $this->seed(GuideSeeder::class);
+
+        $this->assertDatabaseCount('guide_categories', 3);
+        $this->assertDatabaseCount('guide_items', 11);
+        $this->actingAsReader();
+        $this->get('/cmp-guide')->assertOk()->assertSee('Pierwsze kroki (6)');
+
+        foreach (GuideItem::whereNotNull('file_path')->get() as $item) {
+            $this->get("/cmp-guide/{$item->id}/file")->assertOk();
+        }
+    }
+}

@@ -7,11 +7,15 @@
 
             <nav aria-label="Menu główne" class="order-last flex w-full gap-6 overflow-x-auto lg:order-none lg:w-auto">
                 <x-nav-link route="home">Start</x-nav-link>
-                <x-nav-link route="cmp.index" active="cmp.*">Poradnik CMP</x-nav-link>
-                @can('manage-users')
+                @can('guide:view')
+                    <x-nav-link route="cmp.index" active="cmp.*">Poradnik CMP</x-nav-link>
+                @endcan
+                @can('users:view')
                     <x-nav-link route="users.index" active="users.*">Użytkownicy</x-nav-link>
                 @endcan
-                <x-nav-link route="permissions.index" active="permissions.*">Uprawnienia</x-nav-link>
+                @can('permissions:view')
+                    <x-nav-link route="permissions.index" active="permissions.*">Uprawnienia</x-nav-link>
+                @endcan
             </nav>
 
             <div class="ml-auto flex min-w-0 items-center gap-4 py-3">

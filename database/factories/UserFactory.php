@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\Role;
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -38,6 +39,16 @@ class UserFactory extends Factory
     public function admin(): static
     {
         return $this->state(['role' => Role::Admin]);
+    }
+
+    /**
+     * Grant "module:action" permissions.
+     */
+    public function withPermissions(string ...$names): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->permissions()->sync(
+            Permission::all()->whereIn('name', $names)
+        ));
     }
 
     public function inactive(): static

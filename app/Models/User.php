@@ -4,8 +4,11 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -66,6 +69,32 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;
+    }
+
+    public function permissions(): BelongsToMany
+    {
+        return $this->belongsToMany(Permission::class);
+    }
+
+    /**
+     * Check a "module:action" permission. Admins always have full access.
+     */
+    public function hasPermission(string $name): bool
+    {
+        return $this->isAdmin() || $this->permissions->contains('name', $name);
+    }
+
+    /**
+     * Every word must match, so "Jan Kowalski" finds the full name.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $search): void
+    {
+        foreach (array_filter(explode(' ', $search), filled(...)) as $word) {
+            $query->whereAny(['first_name', 'last_name', 'email'], 'like', "%{$word}%");
+        }
     }
 
     /**

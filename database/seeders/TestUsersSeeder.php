@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -38,5 +39,8 @@ class TestUsersSeeder extends Seeder
                 'is_active' => fake()->boolean(85),
             ]);
         }
+
+        Permission::where(['module' => 'guide', 'action' => 'view'])->sole()
+            ->users()->syncWithoutDetaching(User::whereIn('email', $emails)->pluck('id'));
     }
 }

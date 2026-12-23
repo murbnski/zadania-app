@@ -6,7 +6,9 @@
             <x-button variant="secondary" class="h-[42px]">Szukaj</x-button>
         </form>
 
-        <x-link-button :href="route('users.create')">Dodaj użytkownika</x-link-button>
+        @can('users:add')
+            <x-link-button :href="route('users.create')">Dodaj użytkownika</x-link-button>
+        @endcan
     </div>
 
     <x-card class="overflow-x-auto !p-0">
@@ -39,14 +41,22 @@
                         </td>
                         <td class="px-4 py-3">
                             <div class="flex gap-4">
-                                <a href="{{ route('users.edit', $user) }}" data-edit-user class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $user->full_name }}</span></a>
+                                @can('update', $user)
+                                    <a href="{{ route('users.edit', $user) }}" data-edit-user class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $user->full_name }}</span></a>
+                                @endcan
 
-                                @if (! $user->is_active)
+                                @can('permissions:view')
+                                    <a href="{{ route('permissions.index', ['search' => $user->email]) }}" class="text-primary hover:underline">Uprawnienia<span class="sr-only">: {{ $user->full_name }}</span></a>
+                                @endcan
+
+                                @if (! Gate::check('changeStatus', $user))
+                                    {{-- No status action for this user. --}}
+                                @elseif (! $user->is_active)
                                     <form method="POST" action="{{ route('users.activate', $user) }}">
                                         @csrf
                                         <button class="text-primary hover:underline">Aktywuj<span class="sr-only">: {{ $user->full_name }}</span></button>
                                     </form>
-                                @elseif (! $user->is(auth()->user()))
+                                @else
                                     <form method="POST" action="{{ route('users.deactivate', $user) }}" onsubmit="return confirm('Dezaktywować to konto? Użytkownik straci dostęp do intranetu.')">
                                         @csrf
                                         @method('DELETE')

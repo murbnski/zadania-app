@@ -16,13 +16,7 @@ class UserController extends Controller
         $search = $request->string('search')->squish()->toString();
         $status = $request->string('status')->toString();
 
-        $users = User::query()
-            ->when($search !== '', function (Builder $query) use ($search) {
-                // Every word must match, so "Jan Kowalski" finds the full name.
-                foreach (explode(' ', $search) as $word) {
-                    $query->whereAny(['first_name', 'last_name', 'email'], 'like', "%{$word}%");
-                }
-            })
+        $users = User::search($search)
             ->when($status === 'active', fn (Builder $query) => $query->where('is_active', true))
             ->when($status === 'inactive', fn (Builder $query) => $query->where('is_active', false))
             ->orderBy('last_name')

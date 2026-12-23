@@ -13,7 +13,17 @@ class SaveUserRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->can('manage-users');
+        return $this->target()->exists
+            ? $this->user()->can('update', $this->target())
+            : $this->user()->can('users:add');
+    }
+
+    /**
+     * The edited user, or an empty one when adding.
+     */
+    private function target(): User
+    {
+        return $this->route('user') ?? new User;
     }
 
     protected function prepareForValidation(): void
@@ -28,21 +38,26 @@ class SaveUserRequest extends FormRequest
      */
     public function rules(): array
     {
-        /** @var User|null $user */
-        $user = $this->route('user');
+        $user = $this->target();
 
         $rules = [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user)],
-            'password' => [$user ? 'nullable' : 'required', 'string', 'confirmed', Password::defaults()],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'position' => ['nullable', 'string', 'max:255'],
         ];
 
-        // Admins cannot demote or deactivate themselves, so one active admin always remains.
-        if (! $user?->is($this->user())) {
+        // Fields without a rule are dropped, so sending them without access has no effect.
+        if ($this->user()->can('setPassword', $user)) {
+            $rules['password'] = [$user->exists ? 'nullable' : 'required', 'string', 'confirmed', Password::defaults()];
+        }
+
+        if ($this->user()->can('changeRole', $user)) {
             $rules['role'] = ['required', Rule::enum(Role::class)];
+        }
+
+        if ($this->user()->can('changeStatus', $user)) {
             $rules['is_active'] = ['required', 'boolean'];
         }
 

@@ -25,10 +25,11 @@ class AuthenticationTest extends TestCase
         ];
     }
 
-    #[DataProvider('pages')]
-    public function test_guest_is_redirected_to_login(string $url): void
+    public function test_guest_is_redirected_to_login(): void
     {
-        $this->get($url)->assertRedirect('/login');
+        foreach (self::pages() as [$url]) {
+            $this->get($url)->assertRedirect('/login');
+        }
     }
 
     #[DataProvider('pages')]

@@ -13,6 +13,13 @@ class ApiUserTest extends TestCase
         $this->getJson('/api/user')->assertUnauthorized();
     }
 
+    public function test_guest_gets_json_error_without_accept_header(): void
+    {
+        $this->get('/api/user')
+            ->assertUnauthorized()
+            ->assertJson(['message' => 'Unauthenticated.']);
+    }
+
     public function test_authenticated_user_can_access_the_user_endpoint(): void
     {
         $user = User::factory()->make();

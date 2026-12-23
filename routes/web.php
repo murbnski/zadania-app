@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\GuideCategoryController;
 use App\Http\Controllers\GuideController;
+use App\Http\Controllers\GuideItemController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\UserActivationController;
@@ -20,6 +22,27 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/', [GuideController::class, 'index'])->name('index');
         Route::get('/{item}/file', [GuideController::class, 'file'])->name('file');
         Route::get('/{item}/thumbnail', [GuideController::class, 'thumbnail'])->name('thumbnail');
+
+        // Management needs guide:edit, adding and deleting also need their own permission.
+        Route::middleware('can:guide:edit')->group(function () {
+            Route::prefix('media')->name('media.')->controller(GuideItemController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->middleware('can:guide:add')->name('create');
+                Route::post('/', 'store')->middleware('can:guide:add')->name('store');
+                Route::get('/{item}/edit', 'edit')->name('edit');
+                Route::put('/{item}', 'update')->name('update');
+                Route::delete('/{item}', 'destroy')->middleware('can:guide:delete')->name('destroy');
+            });
+
+            Route::prefix('categories')->name('categories.')->controller(GuideCategoryController::class)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/create', 'create')->middleware('can:guide:add')->name('create');
+                Route::post('/', 'store')->middleware('can:guide:add')->name('store');
+                Route::get('/{category}/edit', 'edit')->name('edit');
+                Route::put('/{category}', 'update')->name('update');
+                Route::delete('/{category}', 'destroy')->middleware('can:guide:delete')->name('destroy');
+            });
+        });
     });
 
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');

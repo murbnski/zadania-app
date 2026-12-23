@@ -5,14 +5,15 @@ namespace App\Http\Controllers;
 use App\Enums\GuideItemType;
 use App\Models\GuideCategory;
 use App\Models\GuideItem;
-use Illuminate\Contracts\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Storage;
+use App\Support\GuideStorage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class GuideController extends Controller
 {
+    public function __construct(private readonly GuideStorage $storage) {}
+
     public function index(): View
     {
         return view('cmp.index', [
@@ -60,18 +61,10 @@ class GuideController extends Controller
 
     private function path(?string $path): string
     {
-        $disk = $this->disk();
+        $disk = $this->storage->disk();
 
         abort_unless($path && $disk->exists($path), 404);
 
         return $disk->path($path);
-    }
-
-    /**
-     * The private disk, so files are available only through this controller.
-     */
-    private function disk(): Filesystem
-    {
-        return Storage::disk('local');
     }
 }

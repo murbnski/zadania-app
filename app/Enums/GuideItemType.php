@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Models\GuideItem;
+
 enum GuideItemType: string
 {
     case Video = 'video';
@@ -18,6 +20,20 @@ enum GuideItemType: string
             self::Pdf => 'PDF',
             self::Link => 'Link',
             self::File => 'Plik do pobrania',
+        };
+    }
+
+    public static function fromLink(string $link): self
+    {
+        return GuideItem::youtubeId($link) === null ? self::Link : self::Youtube;
+    }
+
+    public static function fromExtension(string $extension): self
+    {
+        return match (strtolower($extension)) {
+            'pdf' => self::Pdf,
+            'mp4', 'webm' => self::Video,
+            default => self::File,
         };
     }
 

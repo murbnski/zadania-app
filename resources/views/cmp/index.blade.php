@@ -1,4 +1,6 @@
 <x-layouts.app title="Poradnik CMP">
+    <x-guide-tabs />
+
     @forelse ($categories as $category)
         <section class="mb-10" aria-labelledby="category-{{ $category->id }}" data-slider>
             <h2 id="category-{{ $category->id }}" class="mb-3 text-lg text-muted">{{ $category->name }} ({{ $category->items->count() }})</h2>

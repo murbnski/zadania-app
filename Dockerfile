@@ -13,5 +13,7 @@ RUN pecl install redis-6.4.0 \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+COPY docker/php.ini /usr/local/etc/php/conf.d/app.ini
+
 WORKDIR /var/www/html
 CMD ["sleep", "infinity"]

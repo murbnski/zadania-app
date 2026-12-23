@@ -27,7 +27,7 @@ class GuideSeeder extends Seeder
                 ['title' => 'Lista obecności – szablon', 'type' => 'file', 'file_path' => "$samples/lista.csv"],
                 ['title' => 'Portal pacjent.gov.pl', 'type' => 'link', 'link' => 'https://pacjent.gov.pl'],
                 ['title' => 'Jak korzystać z intranetu i gdzie szukać najważniejszych materiałów, formularzy oraz kontaktów', 'type' => 'pdf', 'file_path' => "$samples/instrukcja.pdf"],
-                ['title' => 'Kanał YouTube Ministerstwa Zdrowia', 'type' => 'youtube', 'link' => 'https://www.youtube.com/@MinisterstwoZdrowiaRP'],
+                ['title' => 'Przykładowy film z YouTube', 'type' => 'youtube', 'link' => 'https://www.youtube.com/embed/M7lc1UVf-VE'],
             ],
             'Bezpieczeństwo danych' => [
                 ['title' => 'Zasady ochrony danych', 'type' => 'pdf', 'file_path' => "$samples/instrukcja.pdf", 'thumbnail' => "$samples/bezpieczenstwo.jpg"],

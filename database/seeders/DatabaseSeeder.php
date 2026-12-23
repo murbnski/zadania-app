@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -21,12 +22,27 @@ class DatabaseSeeder extends Seeder
 
         User::updateOrCreate(
             ['email' => 'admin@intranet.local'],
-            ['name' => 'Administrator', 'password' => 'Admin123!'],
+            [
+                'first_name' => 'Anna',
+                'last_name' => 'Nowak',
+                'password' => 'Admin123!',
+                'position' => 'Administrator systemu',
+                'role' => Role::Admin,
+                'is_active' => true,
+            ],
         );
 
         User::updateOrCreate(
             ['email' => 'user@intranet.local'],
-            ['name' => 'Użytkownik', 'password' => 'User123!'],
+            [
+                'first_name' => 'Jan',
+                'last_name' => 'Kowalski',
+                'password' => 'User123!',
+                'role' => Role::User,
+                'is_active' => true,
+            ],
         );
+
+        $this->call(TestUsersSeeder::class);
     }
 }

@@ -4,11 +4,14 @@ return [
     'array' => 'Pole :attribute musi być listą.',
     'boolean' => 'Pole :attribute musi mieć wartość tak lub nie.',
     'confirmed' => 'Potwierdzenie pola :attribute nie zgadza się.',
+    'current_password' => 'Podane hasło jest nieprawidłowe.',
+    'different' => 'Pola :attribute i :other muszą się różnić.',
     'email' => 'Pole :attribute musi być poprawnym adresem e-mail.',
     'exists' => 'Wybrana wartość pola :attribute jest nieprawidłowa.',
     'file' => 'Pole :attribute musi być plikiem.',
     'image' => 'Pole :attribute musi być obrazem.',
     'in' => 'Wybrana wartość pola :attribute jest nieprawidłowa.',
+    'enum' => 'Wybrana wartość pola :attribute jest nieprawidłowa.',
     'integer' => 'Pole :attribute musi być liczbą całkowitą.',
     'max' => [
         'array' => 'Pole :attribute może mieć najwyżej :max elementów.',
@@ -24,6 +27,11 @@ return [
         'string' => 'Pole :attribute musi mieć co najmniej :min znaków.',
     ],
     'numeric' => 'Pole :attribute musi być liczbą.',
+    'password' => [
+        'letters' => 'Pole :attribute musi zawierać co najmniej jedną literę.',
+        'numbers' => 'Pole :attribute musi zawierać co najmniej jedną cyfrę.',
+    ],
+    'regex' => 'Pole :attribute ma nieprawidłowy format.',
     'required' => 'Pole :attribute jest wymagane.',
     'string' => 'Pole :attribute musi być tekstem.',
     'unique' => 'Taka wartość pola :attribute już istnieje.',
@@ -31,8 +39,14 @@ return [
     'url' => 'Pole :attribute musi być poprawnym adresem URL.',
 
     'attributes' => [
+        'current_password' => 'obecne hasło',
         'email' => 'adres e-mail',
-        'name' => 'imię',
+        'first_name' => 'imię',
+        'is_active' => 'status',
+        'last_name' => 'nazwisko',
         'password' => 'hasło',
+        'phone' => 'telefon',
+        'position' => 'stanowisko',
+        'role' => 'rola',
     ],
 ];

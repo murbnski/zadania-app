@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,10 +35,24 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (! Auth::attempt($this->safe()->only(['email', 'password']))) {
+        $isInactive = false;
+
+        // The callback runs only after the password has been verified.
+        $loggedIn = Auth::attemptWhen(
+            $this->safe()->only(['email', 'password']),
+            function (User $user) use (&$isInactive): bool {
+                $isInactive = ! $user->is_active;
+
+                return $user->is_active;
+            },
+        );
+
+        if (! $loggedIn) {
             RateLimiter::hit($this->throttleKey());
 
-            throw ValidationException::withMessages(['email' => __('auth.failed')]);
+            throw ValidationException::withMessages([
+                'email' => __($isInactive ? 'auth.inactive' : 'auth.failed'),
+            ]);
         }
 
         RateLimiter::clear($this->throttleKey());

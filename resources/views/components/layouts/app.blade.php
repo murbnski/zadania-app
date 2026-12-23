@@ -8,12 +8,17 @@
             <nav aria-label="Menu główne" class="order-last flex w-full gap-6 overflow-x-auto lg:order-none lg:w-auto">
                 <x-nav-link route="home">Start</x-nav-link>
                 <x-nav-link route="cmp.index" active="cmp.*">Poradnik CMP</x-nav-link>
-                <x-nav-link route="users.index" active="users.*">Użytkownicy</x-nav-link>
+                @can('manage-users')
+                    <x-nav-link route="users.index" active="users.*">Użytkownicy</x-nav-link>
+                @endcan
                 <x-nav-link route="permissions.index" active="permissions.*">Uprawnienia</x-nav-link>
             </nav>
 
             <div class="ml-auto flex min-w-0 items-center gap-4 py-3">
-                <span class="max-w-32 truncate text-sm sm:max-w-48">{{ auth()->user()->name }}</span>
+                <div class="min-w-0 text-right text-sm">
+                    <p class="max-w-32 truncate sm:max-w-48">{{ auth()->user()->first_name }}</p>
+                    <a href="{{ route('password.edit') }}" class="whitespace-nowrap text-primary hover:underline">Zmień hasło</a>
+                </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-button variant="secondary">Wyloguj</x-button>
@@ -24,6 +29,11 @@
 
     <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <h1 class="mb-6 text-2xl font-bold">{{ $title }}</h1>
+
+        @if (session('status'))
+            <p role="status" class="mb-6 rounded border border-line border-l-4 border-l-primary bg-white px-4 py-3 text-sm">{{ session('status') }}</p>
+        @endif
+
         {{ $slot }}
     </main>
 </x-layouts.base>

@@ -6,7 +6,7 @@
             <x-card>
                 <h1 class="mb-6 text-xl font-bold">Zaloguj się</h1>
 
-                <form method="POST" action="{{ route('login.store') }}" class="space-y-4" novalidate>
+                <form method="POST" action="{{ route('login.store') }}" class="grid gap-4" novalidate>
                     @csrf
                     <x-input name="email" type="email" label="Adres e-mail" :value="old('email')" autocomplete="username" autofocus />
                     <x-input name="password" type="password" label="Hasło" autocomplete="current-password" />

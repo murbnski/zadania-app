@@ -19,9 +19,9 @@ class AuthenticationTest extends TestCase
     {
         return [
             'start' => ['/', 'Start'],
-            'poradnik' => ['/poradnik-cmp', 'Poradnik CMP'],
-            'użytkownicy' => ['/uzytkownicy', 'Użytkownicy'],
-            'uprawnienia' => ['/uprawnienia', 'Uprawnienia'],
+            'poradnik' => ['/cmp-guide', 'Poradnik CMP'],
+            'użytkownicy' => ['/users', 'Użytkownicy'],
+            'uprawnienia' => ['/permissions', 'Uprawnienia'],
         ];
     }
 
@@ -35,7 +35,7 @@ class AuthenticationTest extends TestCase
     #[DataProvider('pages')]
     public function test_logged_in_user_sees_page_and_own_name(string $url, string $heading): void
     {
-        $user = User::factory()->create(['name' => 'Anna']);
+        $user = User::factory()->admin()->create(['first_name' => 'Anna']);
 
         $this->actingAs($user)->get($url)
             ->assertOk()
@@ -55,9 +55,9 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->get('/uzytkownicy');
+        $this->get('/users');
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])
-            ->assertRedirect('/uzytkownicy');
+            ->assertRedirect('/users');
 
         $this->assertAuthenticatedAs($user);
     }
@@ -69,6 +69,30 @@ class AuthenticationTest extends TestCase
         $this->post('/login', ['email' => $user->email, 'password' => 'zle-haslo'])
             ->assertSessionHasErrors(['email' => 'Nieprawidłowy adres e-mail lub hasło.']);
 
+        $this->assertGuest();
+    }
+
+    public function test_inactive_user_cannot_log_in(): void
+    {
+        $user = User::factory()->inactive()->create();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'Twoje konto jest nieaktywne. Skontaktuj się z administratorem.']);
+        $this->assertGuest();
+
+        // Without the right password the account's status is not revealed.
+        $this->post('/login', ['email' => $user->email, 'password' => 'zle-haslo'])
+            ->assertSessionHasErrors(['email' => 'Nieprawidłowy adres e-mail lub hasło.']);
+    }
+
+    public function test_user_deactivated_while_logged_in_loses_access(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/')->assertOk();
+
+        $user->update(['is_active' => false]);
+
+        $this->get('/')->assertRedirect('/login');
         $this->assertGuest();
     }
 

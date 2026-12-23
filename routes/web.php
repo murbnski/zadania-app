@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\UserActivationController;
@@ -14,7 +15,12 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'active'])->group(function () {
     Route::view('/', 'home')->name('home');
-    Route::view('/cmp-guide', 'cmp.index')->middleware('can:guide:view')->name('cmp.index');
+
+    Route::middleware('can:guide:view')->prefix('cmp-guide')->name('cmp.')->group(function () {
+        Route::get('/', [GuideController::class, 'index'])->name('index');
+        Route::get('/{item}/file', [GuideController::class, 'file'])->name('file');
+        Route::get('/{item}/thumbnail', [GuideController::class, 'thumbnail'])->name('thumbnail');
+    });
 
     Route::get('/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('/password', [PasswordController::class, 'update'])->name('password.update');

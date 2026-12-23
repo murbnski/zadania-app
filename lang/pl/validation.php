@@ -45,6 +45,8 @@ return [
         'is_active' => 'status',
         'last_name' => 'nazwisko',
         'password' => 'hasło',
+        'permissions' => 'uprawnienia',
+        'permissions.*' => 'uprawnienie',
         'phone' => 'telefon',
         'position' => 'stanowisko',
         'role' => 'rola',

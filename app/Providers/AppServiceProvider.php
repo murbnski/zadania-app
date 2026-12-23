@@ -31,6 +31,9 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn () => Password::min(8)->letters()->numbers());
 
-        Gate::define('manage-users', fn (User $user) => $user->isAdmin());
+        // Lets can('guide:view') work in middleware, controllers and Blade. Other abilities use policies.
+        Gate::before(fn (User $user, string $ability) => str_contains($ability, ':')
+            ? $user->hasPermission($ability)
+            : null);
     }
 }

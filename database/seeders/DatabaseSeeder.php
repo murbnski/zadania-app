@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -20,7 +21,7 @@ class DatabaseSeeder extends Seeder
             return;
         }
 
-        User::updateOrCreate(
+        $admin = User::updateOrCreate(
             ['email' => 'admin@intranet.local'],
             [
                 'first_name' => 'Anna',
@@ -32,7 +33,7 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        User::updateOrCreate(
+        $user = User::updateOrCreate(
             ['email' => 'user@intranet.local'],
             [
                 'first_name' => 'Jan',
@@ -42,6 +43,9 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        $admin->permissions()->sync(Permission::all());
+        $user->permissions()->sync(Permission::where(['module' => 'guide', 'action' => 'view'])->get());
 
         $this->call(TestUsersSeeder::class);
     }

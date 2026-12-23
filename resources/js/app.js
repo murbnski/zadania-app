@@ -1,1 +1,1 @@
-import './bootstrap';
+import './edit-user-modal';

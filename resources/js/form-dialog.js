@@ -1,10 +1,12 @@
-const dialog = document.getElementById('edit-user');
+import { setUpGuideForm } from './guide-form';
+
+const dialog = document.getElementById('form-dialog');
 
 if (dialog) {
-    const title = dialog.querySelector('#edit-user-title');
+    const title = dialog.querySelector('#form-dialog-title');
     const content = dialog.querySelector('[data-content]');
 
-    document.querySelectorAll('[data-edit-user]').forEach((link) => {
+    document.querySelectorAll('[data-form-dialog]').forEach((link) => {
         link.addEventListener('click', async (event) => {
             // Keep "open in new tab" working.
             if (event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -19,15 +21,20 @@ if (dialog) {
                 const form = page.querySelector('main form');
 
                 if (!response.ok || response.redirected || !form) {
-                    throw new Error('Edit form unavailable');
+                    throw new Error('Form unavailable');
                 }
 
                 title.textContent = page.querySelector('main h1').textContent;
                 content.replaceChildren(form);
+
+                if (form.matches('[data-guide-form]')) {
+                    setUpGuideForm(form);
+                }
+
                 dialog.showModal();
-                form.elements.first_name.focus();
+                form.querySelector('input:not([type="hidden"])').focus();
             } catch {
-                // The regular edit page shows the form or the reason it is unavailable.
+                // The regular page shows the form or the reason it is unavailable.
                 window.location.assign(link.href);
             }
         });
@@ -47,7 +54,18 @@ if (dialog) {
 
         const form = event.target;
         const button = form.querySelector('button[type="submit"]');
+        const label = button.textContent;
+        const fail = (message) => {
+            button.disabled = false;
+            button.textContent = label;
+
+            if (message) {
+                showMessage(button.parentElement, message);
+            }
+        };
+
         button.disabled = true;
+        button.textContent = button.dataset.sending ?? label;
         clearErrors(form);
 
         try {
@@ -59,17 +77,24 @@ if (dialog) {
             });
 
             if (response.status === 422) {
+                fail();
                 showErrors(form, (await response.json()).errors);
-                button.disabled = false;
 
                 return;
+            }
+
+            if (response.status === 413) {
+                return fail('Przesłane pliki są zbyt duże. Wybierz mniejsze.');
+            }
+
+            if (response.status >= 500) {
+                return fail('Wystąpił błąd serwera. Spróbuj ponownie za chwilę.');
             }
 
             // Saved (redirect) or no longer allowed: the reloaded list shows the outcome.
             window.location.reload();
         } catch {
-            showMessage(button.parentElement, 'Nie udało się zapisać zmian. Sprawdź połączenie i spróbuj ponownie.');
-            button.disabled = false;
+            fail('Nie udało się zapisać zmian. Sprawdź połączenie i spróbuj ponownie.');
         }
     });
 }
@@ -87,7 +112,8 @@ function showErrors(form, errors) {
     Object.entries(errors).forEach(([name, messages]) => {
         const field = form.elements[name];
 
-        if (!field) {
+        // Radio groups are lists without a single element to mark.
+        if (!(field instanceof Element)) {
             return;
         }
 

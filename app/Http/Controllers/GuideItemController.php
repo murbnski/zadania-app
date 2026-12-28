@@ -9,6 +9,7 @@ use App\Models\GuideItem;
 use App\Support\GuideStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Throwable;
 
 class GuideItemController extends Controller
 {
@@ -64,25 +65,33 @@ class GuideItemController extends Controller
     private function save(SaveGuideItemRequest $request, GuideItem $item): GuideItem
     {
         $previous = [$item->file_path, $item->thumbnail];
+        $uploaded = [];
 
         $item->fill($request->safe(['title', 'description', 'category_id']));
 
-        if ($request->validated('source') === 'link') {
-            $link = $request->validated('link');
-            $item->fill(['type' => GuideItemType::fromLink($link), 'link' => $link, 'file_path' => null]);
-        } elseif ($file = $request->validated('file')) {
-            $item->fill([
-                'type' => GuideItemType::fromExtension($file->getClientOriginalExtension()),
-                'link' => null,
-                'file_path' => $this->storage->put($file, 'files'),
-            ]);
-        }
+        try {
+            if ($request->validated('source') === 'link') {
+                $link = $request->validated('link');
+                $item->fill(['type' => GuideItemType::fromLink($link), 'link' => $link, 'file_path' => null]);
+            } elseif ($file = $request->validated('file')) {
+                $item->fill([
+                    'type' => GuideItemType::fromExtension($file->getClientOriginalExtension()),
+                    'link' => null,
+                    'file_path' => $uploaded[] = $this->storage->put($file, 'files'),
+                ]);
+            }
 
-        if ($thumbnail = $request->validated('thumbnail')) {
-            $item->thumbnail = $this->storage->put($thumbnail, 'thumbnails');
-        }
+            if ($thumbnail = $request->validated('thumbnail')) {
+                $item->thumbnail = $uploaded[] = $this->storage->put($thumbnail, 'thumbnails');
+            }
 
-        $item->save();
+            $item->save();
+        } catch (Throwable $e) {
+            // No item points to the new files, so nothing else would ever delete them.
+            $this->storage->disk()->delete($uploaded);
+
+            throw $e;
+        }
 
         // Replaced files are checked against saved items, so the current ones stay.
         $this->storage->deleteUnused($previous);

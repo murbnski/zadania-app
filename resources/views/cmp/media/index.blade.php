@@ -3,7 +3,7 @@
 
     @can('guide:add')
         <div class="mb-6">
-            <x-link-button :href="route('cmp.media.create')">Dodaj materiał</x-link-button>
+            <x-link-button :href="route('cmp.media.create')" data-form-dialog>Dodaj materiał</x-link-button>
         </div>
     @endcan
 
@@ -42,12 +42,13 @@
                         <td class="whitespace-nowrap px-4 py-3">{{ $item->created_at->timezone('Europe/Warsaw')->format('Y-m-d H:i') }}</td>
                         <td class="px-4 py-3">
                             <div class="flex gap-4">
-                                <a href="{{ route('cmp.media.edit', $item) }}" class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $item->title }}</span></a>
+                                <a href="{{ route('cmp.media.edit', $item) }}" data-form-dialog class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $item->title }}</span></a>
                                 @can('guide:delete')
                                     <x-delete-button
                                         :action="route('cmp.media.destroy', $item)"
                                         :name="$item->title"
-                                        :confirm="'Usunąć materiał „'.$item->title.'”? Tej operacji nie można cofnąć.'"
+                                        title="Usunąć materiał?"
+                                        :confirm="'Materiał „'.$item->title.'” zostanie usunięty. Tej operacji nie można cofnąć.'"
                                     />
                                 @endcan
                             </div>
@@ -63,4 +64,6 @@
     </x-card>
 
     {{ $items->links() }}
+
+    <x-form-dialog />
 </x-layouts.app>

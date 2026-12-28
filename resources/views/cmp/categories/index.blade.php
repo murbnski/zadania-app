@@ -3,7 +3,7 @@
 
     @can('guide:add')
         <div class="mb-6">
-            <x-link-button :href="route('cmp.categories.create')">Dodaj kategorię</x-link-button>
+            <x-link-button :href="route('cmp.categories.create')" data-form-dialog>Dodaj kategorię</x-link-button>
         </div>
     @endcan
 
@@ -25,12 +25,13 @@
                         <td class="whitespace-nowrap px-4 py-3">{{ $category->created_at->timezone('Europe/Warsaw')->format('Y-m-d H:i') }}</td>
                         <td class="px-4 py-3">
                             <div class="flex gap-4">
-                                <a href="{{ route('cmp.categories.edit', $category) }}" class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $category->name }}</span></a>
+                                <a href="{{ route('cmp.categories.edit', $category) }}" data-form-dialog class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $category->name }}</span></a>
                                 @can('guide:delete')
                                     <x-delete-button
                                         :action="route('cmp.categories.destroy', $category)"
                                         :name="$category->name"
-                                        :confirm="'Usunąć kategorię „'.$category->name.'”? Usunięte zostaną też jej materiały ('.$category->items_count.') razem z plikami. Tej operacji nie można cofnąć.'"
+                                        title="Usunąć kategorię?"
+                                        :confirm="'Kategoria „'.$category->name.'” zostanie usunięta razem z materiałami ('.$category->items_count.') i ich plikami. Tej operacji nie można cofnąć.'"
                                     />
                                 @endcan
                             </div>
@@ -46,4 +47,6 @@
     </x-card>
 
     {{ $categories->links() }}
+
+    <x-form-dialog />
 </x-layouts.app>

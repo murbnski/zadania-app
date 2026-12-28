@@ -40,4 +40,6 @@
 
         {{ $slot }}
     </main>
+
+    <x-confirm-dialog />
 </x-layouts.base>

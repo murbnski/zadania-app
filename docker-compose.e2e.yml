@@ -1,0 +1,38 @@
+# Browser tests with their own application and database, separate from docker-compose.yml:
+#   docker compose -f docker-compose.e2e.yml up --build --exit-code-from playwright
+# The report is saved in playwright-report/index.html.
+name: zadania-app-e2e
+
+services:
+  # Not "app": browsers force HTTPS for that name, because .app is an HTTPS-only domain.
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - ./:/var/www/html
+    command: sh tests/Browser/serve.sh
+    init: true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8001/up"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  playwright:
+    # The same version as @playwright/test in package.json.
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    # Files created in the project belong to the user, not to root.
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    environment:
+      BASE_URL: http://server:8001
+      HOME: /tmp
+    volumes:
+      - ./:/app
+    command: sh -c "npm ci && npm run build && npm run test:browser"
+    init: true
+    ipc: host
+    depends_on:
+      server:
+        condition: service_healthy

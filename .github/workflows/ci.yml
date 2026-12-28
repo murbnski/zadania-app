@@ -81,6 +81,26 @@ jobs:
           if [ -f vendor/bin/phpstan ]; then vendor/bin/phpstan analyse; fi
           if [ -f vendor/bin/pint ]; then vendor/bin/pint --test; fi
 
+  frontend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The same major version as in deploy.yml.
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build CSS and JavaScript
+        run: npm run build
+
   security:
     runs-on: ubuntu-latest
     permissions:

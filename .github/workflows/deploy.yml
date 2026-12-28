@@ -43,4 +43,8 @@ jobs:
             docker compose exec -T web php artisan route:cache
             docker compose exec -T web php artisan view:cache
             docker compose ps
+            # /up shows that the app starts, /login also needs the session store and the built assets.
+            docker compose exec -T web curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/up
+            docker compose exec -T web curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/login
+            echo 'Health check passed.'
           "

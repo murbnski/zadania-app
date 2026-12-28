@@ -118,6 +118,25 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_unlocks_after_a_minute(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'zle-haslo']);
+        }
+
+        $this->travel(59)->seconds();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'Zbyt wiele prób logowania. Spróbuj ponownie za 1 s.']);
+        $this->assertGuest();
+
+        $this->travel(2)->seconds();
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_user_can_log_out(): void
     {
         $this->actingAs(User::factory()->create())->post('/logout')->assertRedirect('/login');

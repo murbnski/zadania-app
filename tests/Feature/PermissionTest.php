@@ -193,4 +193,37 @@ class PermissionTest extends TestCase
         $this->assertPermissions(['guide:view'], User::firstWhere('email', 'user@intranet.local'));
         $this->assertPermissions(['guide:view'], User::firstWhere('email', 'test001@intranet.local'));
     }
+
+    public function test_non_admin_cannot_add_an_admin_account(): void
+    {
+        $this->actingAs(User::factory()->withPermissions('users:view', 'users:add')->create());
+
+        $this->post('/users', [
+            'first_name' => 'Ewa',
+            'last_name' => 'Lis',
+            'email' => 'ewa@example.com',
+            'password' => 'Haslo123',
+            'password_confirmation' => 'Haslo123',
+            'role' => 'admin',
+            'is_active' => '0',
+        ])->assertRedirect('/users')->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('users', ['email' => 'ewa@example.com', 'role' => 'user', 'is_active' => true]);
+    }
+
+    public function test_activation_needs_the_delete_permission(): void
+    {
+        $inactive = User::factory()->inactive()->create();
+        $inactiveAdmin = User::factory()->admin()->inactive()->create();
+
+        $this->actingAs(User::factory()->withPermissions('users:view', 'users:add', 'users:edit')->create());
+        $this->post("/users/{$inactive->id}/activation")->assertForbidden();
+        $this->assertFalse($inactive->refresh()->is_active);
+
+        $this->actingAs(User::factory()->withPermissions('users:view', 'users:delete')->create());
+        $this->post("/users/{$inactiveAdmin->id}/activation")->assertForbidden();
+        $this->assertFalse($inactiveAdmin->refresh()->is_active);
+        $this->post("/users/{$inactive->id}/activation")->assertRedirect();
+        $this->assertTrue($inactive->refresh()->is_active);
+    }
 }

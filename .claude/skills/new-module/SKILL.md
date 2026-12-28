@@ -50,7 +50,7 @@ Route::middleware('can:tasks:view')->prefix('tasks')->name('tasks.')->controller
 
 ## 5. Testy
 
-Klasa PHPUnit w `tests/Feature`, użytkownicy przez `User::factory()->withPermissions('tasks:view')`:
+Stosuj skill `testing-best-practices`. Klasa PHPUnit w `tests/Feature`, użytkownicy przez `User::factory()->withPermissions('tasks:view')`:
 
 - gość trafia na `/login`, osoba bez `tasks:view` dostaje 403,
 - każda akcja zapisu bez swojego uprawnienia daje 403,

@@ -147,4 +147,25 @@ class GuideTest extends TestCase
             $this->get("/cmp-guide/{$item->id}/file")->assertOk();
         }
     }
+
+    public function test_user_content_is_escaped(): void
+    {
+        $category = GuideCategory::factory()->create(['name' => '<script>alert("kategoria")</script>']);
+        GuideItem::factory()->for($category, 'category')->create([
+            'title' => '<script>alert("tytuł")</script>',
+            'description' => '<script>alert("opis")</script>',
+            // Only videos show the description.
+            'type' => 'video',
+            'file_path' => 'guide/film.mp4',
+        ]);
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['/cmp-guide', '/cmp-guide/media', '/cmp-guide/categories'] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('<script>alert("kategoria")</script>')
+                ->assertDontSee('<script>alert(', false);
+        }
+
+        $this->get('/cmp-guide')->assertSee('<script>alert("tytuł")</script>')->assertSee('<script>alert("opis")</script>');
+    }
 }

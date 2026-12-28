@@ -31,4 +31,29 @@ class ApiUserTest extends TestCase
             ->assertJsonPath('email', $user->email)
             ->assertJsonMissingPath('password');
     }
+
+    public function test_inactive_user_gets_403(): void
+    {
+        Sanctum::actingAs(User::factory()->inactive()->make());
+
+        $this->getJson('/api/user')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'Twoje konto jest nieaktywne. Skontaktuj się z administratorem.')
+            ->assertJsonMissingPath('email');
+    }
+
+    public function test_requests_over_the_limit_get_429(): void
+    {
+        $this->freezeTime();
+        Sanctum::actingAs(User::factory()->make());
+
+        foreach (range(1, 60) as $request) {
+            $this->getJson('/api/user')->assertOk();
+        }
+
+        $this->getJson('/api/user')->assertTooManyRequests();
+
+        $this->travel(61)->seconds();
+        $this->getJson('/api/user')->assertOk();
+    }
 }

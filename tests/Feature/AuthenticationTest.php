@@ -62,6 +62,21 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_session_id_changes_after_login(): void
+    {
+        $user = User::factory()->create();
+        $this->get('/login');
+        $id = session()->getId();
+
+        // Without the cookie every request would get a new ID, so the test would always pass.
+        $this->withCookie(config('session.cookie'), $id);
+        $this->get('/login');
+        $this->assertSame($id, session()->getId());
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/');
+        $this->assertNotSame($id, session()->getId());
+    }
+
     public function test_wrong_password_shows_polish_error(): void
     {
         $user = User::factory()->create();

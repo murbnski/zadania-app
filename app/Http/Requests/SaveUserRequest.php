@@ -43,7 +43,7 @@ class SaveUserRequest extends FormRequest
         $rules = [
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user)],
+            'email' => ['required', 'string', 'email:filter', 'max:255', Rule::unique('users')->ignore($user)],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]+$/'],
             'position' => ['nullable', 'string', 'max:255'],
         ];

@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Seeders\GuideSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class GuideTest extends TestCase
@@ -40,17 +41,46 @@ class GuideTest extends TestCase
     {
         Storage::disk('local')->put('guide/a.pdf', '%PDF-1.4');
         $item = $this->item(['type' => 'pdf', 'file_path' => 'guide/a.pdf', 'thumbnail' => 'guide/a.pdf']);
-        $urls = ['/cmp-guide', "/cmp-guide/{$item->id}/file", "/cmp-guide/{$item->id}/thumbnail"];
+        $pages = ['/cmp-guide', "/cmp-guide/{$item->id}/file"];
+        $thumbnail = "/cmp-guide/{$item->id}/thumbnail";
 
-        foreach ($urls as $url) {
+        foreach ($pages as $url) {
             $this->get($url)->assertRedirect('/login');
         }
 
+        $this->get($thumbnail)->assertUnauthorized();
+
         $this->actingAs(User::factory()->create());
 
-        foreach ($urls as $url) {
+        foreach ([...$pages, $thumbnail] as $url) {
             $this->get($url)->assertForbidden();
         }
+    }
+
+    /**
+     * @return array<string, array{string, array<string, string>}>
+     */
+    public static function partsOfAPage(): array
+    {
+        return [
+            'thumbnail' => ['thumbnail', []],
+            'film in the player' => ['file', ['Sec-Fetch-Dest' => 'video']],
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    #[DataProvider('partsOfAPage')]
+    public function test_login_does_not_open_a_part_of_a_page_requested_by_a_guest(string $path, array $headers): void
+    {
+        $item = $this->item(['type' => 'video', 'file_path' => 'guide/a.mp4', 'thumbnail' => 'guide/a.jpg']);
+        $user = User::factory()->create(['password' => 'Haslo123!']);
+
+        $this->get("/cmp-guide/{$item->id}/{$path}", $headers)->assertUnauthorized();
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'Haslo123!'])->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
     }
 
     public function test_categories_are_sorted_and_empty_ones_hidden(): void

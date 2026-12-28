@@ -21,8 +21,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias(['active' => EnsureUserIsActive::class]);
 
+        // Thumbnails and films in the player are parts of a page. After a redirect Laravel would
+        // remember their address and open the bare file after the login, so they get 401 instead.
         $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('api/*') ? null : route('login'),
+            fn (Request $request) => $request->is('api/*')
+                || $request->routeIs('cmp.thumbnail')
+                || $request->header('Sec-Fetch-Dest') === 'video'
+                    ? null
+                    : route('login'),
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

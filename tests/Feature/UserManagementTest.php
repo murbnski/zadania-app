@@ -172,4 +172,20 @@ class UserManagementTest extends TestCase
         $this->assertTrue($admin->isAdmin());
         $this->assertTrue($admin->is_active);
     }
+
+    public function test_user_content_is_escaped(): void
+    {
+        User::factory()->create([
+            'first_name' => '<script>alert("imię")</script>',
+            'position' => '<script>alert("stanowisko")</script>',
+        ]);
+        $this->actingAs(User::factory()->admin()->create(['last_name' => '<script>alert("nazwisko")</script>']));
+
+        foreach (['/users', '/permissions'] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('<script>alert("imię")</script>')
+                ->assertSee('<script>alert("nazwisko")</script>')
+                ->assertDontSee('<script>alert(', false);
+        }
+    }
 }

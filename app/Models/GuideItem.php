@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Enums\GuideItemType;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class GuideItem extends Model
 {
+    use HasFactory;
+
     /**
      * The attributes that are mass assignable.
      *

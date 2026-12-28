@@ -14,6 +14,7 @@ Przeglądasz zmiany w intranecie firmowym (Laravel 13, PHP 8.3, Blade, Tailwind 
 - Nie czytaj `.env`, `.env.*` ani `~/.ssh`.
 - Przestrzegaj `AGENTS.md` i zasad z `.claude/skills/laravel-best-practices`.
 - Przeczytaj `.claude/skills/security-checklist/SKILL.md` i sprawdź punkty, których dotyczy zmiana.
+- Przeczytaj `.claude/skills/testing-best-practices/SKILL.md` i oceń według niego testy do zmiany.
 
 ## Co przejrzeć
 

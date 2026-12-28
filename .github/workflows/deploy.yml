@@ -36,7 +36,10 @@ jobs:
             git fetch --all --prune
             git reset --hard origin/main
             docker run --rm -v '${DEPLOY_PATH}':/app -w /app node:22-alpine sh -c 'npm ci && npm run build'
-            docker compose up -d --build
+            # Newer images bring security fixes for the system packages.
+            docker compose build --pull web
+            docker compose pull db redis
+            docker compose up -d
             docker compose exec -T web composer install --no-dev --optimize-autoloader --no-interaction
             docker compose exec -T web php artisan migrate --force
             docker compose exec -T web php artisan config:cache

@@ -226,4 +226,17 @@ class PermissionTest extends TestCase
         $this->post("/users/{$inactive->id}/activation")->assertRedirect();
         $this->assertTrue($inactive->refresh()->is_active);
     }
+
+    public function test_invalid_permission_data_changes_nothing(): void
+    {
+        $user = User::factory()->withPermissions('guide:view')->create();
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->put('/permissions/guide', ['users' => [$user->id], 'granted' => [$user->id => ['view', 'edit', 'szef']]])
+            ->assertSessionHasErrors("granted.{$user->id}.2");
+        $this->put('/permissions/guide', ['users' => range($user->id, $user->id + 100)])->assertSessionHasErrors('users');
+        $this->put('/permissions/guide', [])->assertSessionHasErrors('users');
+
+        $this->assertPermissions(['guide:view'], $user);
+    }
 }

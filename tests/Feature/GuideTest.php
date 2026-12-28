@@ -168,4 +168,25 @@ class GuideTest extends TestCase
 
         $this->get('/cmp-guide')->assertSee('<script>alert("tytuł")</script>')->assertSee('<script>alert("opis")</script>');
     }
+
+    public function test_own_thumbnail_is_shown_instead_of_the_youtube_one(): void
+    {
+        $image = file_get_contents(database_path('seeders/files/guide/start.jpg'));
+        Storage::disk('local')->put('guide/a.jpg', $image);
+        $item = GuideItem::factory()->create([
+            'type' => 'youtube',
+            'link' => 'https://www.youtube.com/embed/M7lc1UVf-VE',
+            'thumbnail' => 'guide/a.jpg',
+        ]);
+        $this->actingAsReader();
+
+        $this->get('/cmp-guide')->assertOk()
+            ->assertSee("/cmp-guide/{$item->id}/thumbnail")
+            ->assertDontSee('img.youtube.com');
+
+        $response = $this->get("/cmp-guide/{$item->id}/thumbnail")->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertSame($image, $response->streamedContent());
+    }
 }

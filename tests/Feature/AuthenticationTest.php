@@ -133,6 +133,49 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_invisible_characters_do_not_bypass_the_login_limit(): void
+    {
+        User::factory()->create(['email' => 'ewa@example.com']);
+
+        // The database finds the same account for each of these addresses.
+        foreach (["\u{FE0F}", "\u{034F}", "\u{0951}"] as $character) {
+            $this->post('/login', ['email' => "e{$character}wa@example.com", 'password' => 'password'])
+                ->assertSessionHasErrors(['email' => 'Pole adres e-mail musi być poprawnym adresem e-mail.']);
+            $this->assertGuest();
+        }
+    }
+
+    public function test_one_address_cannot_try_many_accounts(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 30) as $number) {
+            $this->post('/login', ['email' => "konto{$number}@example.com", 'password' => 'Wspolne123'])
+                ->assertSessionHasErrors(['email' => 'Nieprawidłowy adres e-mail lub hasło.']);
+        }
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+            ->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect('/');
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_successful_logins_do_not_use_up_the_address_limit(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 31) as $attempt) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/');
+            $this->post('/logout');
+        }
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'password']);
+        $this->assertAuthenticatedAs($user);
+    }
+
     public function test_login_unlocks_after_a_minute(): void
     {
         $this->freezeTime();

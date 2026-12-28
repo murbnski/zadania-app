@@ -1,4 +1,4 @@
-import { ADMIN, addCategory, expect, logIn, test, unique } from './support';
+import { ADMIN, EMPLOYEE, addCategory, expect, logIn, test, unique } from './support';
 
 test.beforeEach(({ page }) => logIn(page, ADMIN));
 
@@ -31,8 +31,9 @@ test('category is deleted only after the confirmation', async ({ page }) => {
 });
 
 test('account is deactivated only after the confirmation', async ({ page }) => {
-    await page.goto('/users?search=test002@intranet.local');
-    const row = page.getByRole('row', { name: 'test002@intranet.local' });
+    // The test001..test100 accounts have a random status, this one is always active.
+    await page.goto(`/users?search=${EMPLOYEE.email}`);
+    const row = page.getByRole('row', { name: EMPLOYEE.email });
     const dialog = page.getByRole('alertdialog', { name: 'Dezaktywować konto?' });
 
     await row.getByRole('button', { name: /^Dezaktywuj/ }).click();

@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Tests\TestCase;
 
 class GuideManagementTest extends TestCase
@@ -97,6 +98,42 @@ class GuideManagementTest extends TestCase
         }
 
         $this->assertModelExists($item);
+    }
+
+    public function test_nothing_can_be_changed_without_edit_permission(): void
+    {
+        $category = $this->category();
+        $item = $category->items()->create(['title' => 'Stary', 'type' => 'link', 'link' => 'https://example.com']);
+        $data = $this->form(['name' => 'Nowa', 'title' => 'Nowy', 'source' => 'link', 'link' => 'https://example.com']);
+
+        $this->actingWith('guide:view', 'guide:add', 'guide:delete');
+
+        foreach (['media' => $item, 'categories' => $category] as $section => $model) {
+            $this->post("/cmp-guide/{$section}", $data)->assertForbidden();
+            $this->put("/cmp-guide/{$section}/{$model->id}", $data)->assertForbidden();
+            $this->delete("/cmp-guide/{$section}/{$model->id}")->assertForbidden();
+        }
+
+        $this->assertSame(['Stary'], GuideItem::pluck('title')->all());
+        $this->assertSame(['Kategoria'], GuideCategory::pluck('name')->all());
+    }
+
+    public function test_forms_return_errors_as_json_for_the_modal(): void
+    {
+        $item = $this->category()->items()->create(['title' => 'A', 'type' => 'link', 'link' => 'https://example.com']);
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['postJson' => '', 'putJson' => "/{$item->id}"] as $method => $path) {
+            $this->{$method}("/cmp-guide/media{$path}", ['source' => 'link'])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['title' => 'Pole tytuł jest wymagane.', 'category_id', 'link']);
+        }
+
+        foreach (['postJson' => '', 'putJson' => "/{$item->category_id}"] as $method => $path) {
+            $this->{$method}("/cmp-guide/categories{$path}", ['name' => ''])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['name' => 'Pole nazwa jest wymagane.']);
+        }
     }
 
     public function test_category_names_are_required_and_unique(): void
@@ -197,5 +234,101 @@ class GuideManagementTest extends TestCase
 
         $this->assertDatabaseCount('guide_items', 0);
         $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_file_type_is_recognised_from_the_real_content(): void
+    {
+        $this->actingAs(User::factory()->admin()->create());
+
+        foreach (['instrukcja.pdf' => 'pdf', 'film.mp4' => 'video', 'lista.csv' => 'file'] as $sample => $type) {
+            $this->post('/cmp-guide/media', $this->form([
+                'title' => $sample,
+                'source' => 'file',
+                'file' => $this->sample($sample, $sample),
+                'thumbnail' => $this->sample('start.jpg', 'a.jpg'),
+            ]))->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('guide_items', ['title' => $sample, 'type' => $type]);
+        }
+
+        foreach (['lista.csv' => 'a.pdf', 'instrukcja.pdf' => 'a.mp4', 'film.mp4' => 'a.zip'] as $sample => $name) {
+            $this->post('/cmp-guide/media', $this->form(['source' => 'file', 'file' => $this->sample($sample, $name)]))
+                ->assertSessionHasErrors(['file' => 'Zawartość pliku nie zgadza się z jego rozszerzeniem.']);
+        }
+
+        $this->post('/cmp-guide/media', $this->form([
+            'source' => 'link',
+            'link' => 'https://example.com',
+            'thumbnail' => $this->sample('instrukcja.pdf', 'a.jpg'),
+        ]))->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseCount('guide_items', 3);
+        $this->assertCount(6, Storage::disk('local')->allFiles());
+    }
+
+    public function test_replacing_a_thumbnail_removes_the_old_one(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put('guide/old.jpg', 'a');
+        $item = $this->category()->items()->create([
+            'title' => 'A', 'type' => 'link', 'link' => 'https://example.com', 'thumbnail' => 'guide/old.jpg',
+        ]);
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->put("/cmp-guide/media/{$item->id}", $this->form([
+            'source' => 'link',
+            'link' => 'https://example.com',
+            'thumbnail' => $this->sample('start.jpg', 'nowa.jpg'),
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertNotSame('guide/old.jpg', $item->refresh()->thumbnail);
+        $this->assertSame([$item->thumbnail], $disk->allFiles());
+    }
+
+    public function test_file_used_by_another_item_is_kept(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put('guide/shared.pdf', 'a');
+        [$edited, $deleted, $last] = array_map(
+            fn (string $title) => $this->category()->items()->create(['title' => $title, 'type' => 'pdf', 'file_path' => 'guide/shared.pdf']),
+            ['A', 'B', 'C'],
+        );
+        $this->actingAs(User::factory()->admin()->create());
+
+        $this->put("/cmp-guide/media/{$edited->id}", $this->form(['source' => 'link', 'link' => 'https://example.com']))
+            ->assertSessionHasNoErrors();
+        $this->delete("/cmp-guide/media/{$deleted->id}");
+        $disk->assertExists('guide/shared.pdf');
+
+        $this->delete("/cmp-guide/media/{$last->id}");
+        $disk->assertMissing('guide/shared.pdf');
+    }
+
+    public function test_failed_save_leaves_no_new_files_and_keeps_the_old_ones(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put('guide/old.pdf', 'a');
+        $item = $this->category()->items()->create(['title' => 'A', 'type' => 'pdf', 'file_path' => 'guide/old.pdf']);
+        $this->actingAs(User::factory()->admin()->create());
+        GuideItem::saving(fn () => throw new RuntimeException('Database error'));
+
+        foreach (['post' => '', 'put' => "/{$item->id}"] as $method => $path) {
+            $this->{$method}("/cmp-guide/media{$path}", $this->form([
+                'source' => 'file',
+                'file' => $this->sample('instrukcja.pdf', 'nowy.pdf'),
+                'thumbnail' => $this->sample('start.jpg', 'nowa.jpg'),
+            ]))->assertServerError();
+
+            $this->assertSame(['guide/old.pdf'], $disk->allFiles());
+        }
+
+        $this->assertSame('guide/old.pdf', $item->refresh()->file_path);
+    }
+
+    /**
+     * A real file, unlike UploadedFile::fake(), which reports the type it was told to.
+     */
+    private function sample(string $file, string $name): UploadedFile
+    {
+        return new UploadedFile(database_path("seeders/files/guide/{$file}"), $name, test: true);
     }
 }

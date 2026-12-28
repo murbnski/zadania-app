@@ -37,7 +37,7 @@ class GuideController extends Controller
             GuideItemType::Pdf => $this->inline($path, ['Content-Type' => 'application/pdf']),
             GuideItemType::Video => $this->inline($path),
             default => response()
-                ->download($path, Str::slug($item->title).'.'.pathinfo($path, PATHINFO_EXTENSION))
+                ->download($path, (Str::slug($item->title) ?: 'material').'.'.pathinfo($path, PATHINFO_EXTENSION))
                 ->setPrivate(),
         };
     }

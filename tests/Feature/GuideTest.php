@@ -102,6 +102,15 @@ class GuideTest extends TestCase
         $this->get("/cmp-guide/{$file->id}/file")->assertOk()->assertDownload('moj-plik.html');
     }
 
+    public function test_title_without_letters_still_gives_a_file_name(): void
+    {
+        Storage::disk('local')->put('guide/a.csv', 'a');
+        $file = $this->item(['type' => 'file', 'title' => '???', 'file_path' => 'guide/a.csv']);
+        $this->actingAsReader();
+
+        $this->get("/cmp-guide/{$file->id}/file")->assertOk()->assertDownload('material.csv');
+    }
+
     public function test_video_supports_seeking(): void
     {
         Storage::disk('local')->put('guide/film.mp4', '0123456789');

@@ -40,6 +40,28 @@ class PasswordTest extends TestCase
         $this->assertTrue(Hash::check('password', $user->refresh()->password));
     }
 
+    public function test_new_password_must_be_strong_confirmed_and_different(): void
+    {
+        $user = User::factory()->create(['password' => 'StareHaslo1']);
+        $this->actingAs($user);
+
+        foreach ([
+            ['Haslo1', 'Haslo1'],
+            ['samelitery', 'samelitery'],
+            ['1234567890', '1234567890'],
+            ['NoweHaslo1', 'InneHaslo1'],
+            ['StareHaslo1', 'StareHaslo1'],
+        ] as [$password, $confirmation]) {
+            $this->put('/password', [
+                'current_password' => 'StareHaslo1',
+                'password' => $password,
+                'password_confirmation' => $confirmation,
+            ])->assertSessionHasErrors('password');
+        }
+
+        $this->assertTrue(Hash::check('StareHaslo1', $user->refresh()->password));
+    }
+
     public function test_password_change_ends_other_sessions(): void
     {
         $user = User::factory()->create();

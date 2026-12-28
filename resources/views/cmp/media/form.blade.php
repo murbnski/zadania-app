@@ -60,7 +60,7 @@
 
                 <div class="flex gap-3">
                     <x-button data-sending="Wysyłanie…">{{ $item->exists ? 'Zapisz zmiany' : 'Dodaj materiał' }}</x-button>
-                    <x-link-button variant="secondary" :href="route('cmp.media.index')">Anuluj</x-link-button>
+                    <x-link-button variant="secondary" data-close :href="route('cmp.media.index')">Anuluj</x-link-button>
                 </div>
             </form>
         @endif

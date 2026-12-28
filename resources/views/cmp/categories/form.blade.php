@@ -12,7 +12,7 @@
 
             <div class="flex gap-3">
                 <x-button>{{ $category->exists ? 'Zapisz zmiany' : 'Dodaj kategorię' }}</x-button>
-                <x-link-button variant="secondary" :href="route('cmp.categories.index')">Anuluj</x-link-button>
+                <x-link-button variant="secondary" data-close :href="route('cmp.categories.index')">Anuluj</x-link-button>
             </div>
         </form>
     </x-card>

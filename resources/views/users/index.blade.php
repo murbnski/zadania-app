@@ -42,7 +42,7 @@
                         <td class="px-4 py-3">
                             <div class="flex gap-4">
                                 @can('update', $user)
-                                    <a href="{{ route('users.edit', $user) }}" data-edit-user class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $user->full_name }}</span></a>
+                                    <a href="{{ route('users.edit', $user) }}" data-form-dialog class="text-primary hover:underline">Edytuj<span class="sr-only">: {{ $user->full_name }}</span></a>
                                 @endcan
 
                                 @can('permissions:view')
@@ -57,7 +57,7 @@
                                         <button class="text-primary hover:underline">Aktywuj<span class="sr-only">: {{ $user->full_name }}</span></button>
                                     </form>
                                 @else
-                                    <form method="POST" action="{{ route('users.deactivate', $user) }}" onsubmit="return confirm('Dezaktywować to konto? Użytkownik straci dostęp do intranetu.')">
+                                    <form method="POST" action="{{ route('users.deactivate', $user) }}" data-confirm-title="Dezaktywować konto?" data-confirm="{{ $user->full_name }} straci dostęp do intranetu. Konto można później aktywować." data-confirm-button="Dezaktywuj">
                                         @csrf
                                         @method('DELETE')
                                         <button class="text-primary hover:underline">Dezaktywuj<span class="sr-only">: {{ $user->full_name }}</span></button>
@@ -77,11 +77,5 @@
 
     {{ $users->links() }}
 
-    <dialog id="edit-user" aria-labelledby="edit-user-title" class="w-[calc(100%-2rem)] max-w-3xl rounded border border-line bg-white p-6 text-ink shadow-card backdrop:bg-ink/40">
-        <div class="mb-6 flex items-start justify-between gap-4">
-            <h2 id="edit-user-title" class="text-xl font-bold"></h2>
-            <button type="button" data-close class="px-2 text-2xl leading-none text-muted hover:text-primary" aria-label="Zamknij">&times;</button>
-        </div>
-        <div data-content></div>
-    </dialog>
+    <x-form-dialog />
 </x-layouts.app>

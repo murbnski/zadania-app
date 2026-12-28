@@ -64,6 +64,13 @@ Pełną tabelę reguł policy testuj wprost na policy (wzór: `UserPolicyTest`).
 - Atrapy tylko dla tego, co wychodzi poza aplikację. Bazy nie zastępuj atrapą.
 - `Exceptions::fake()` tylko w teście, który sprawdza zgłoszony wyjątek.
 
+## Przeglądarka
+
+- Testy Playwright są w `tests/Browser` i sprawdzają tylko to, czego nie pokaże test Feature: modale, slider, wideo, klawiaturę, widok na telefonie.
+- Importuj `test` i `expect` z `support.js`. Każdy błąd JavaScriptu na stronie kończy wtedy test.
+- Elementy wybieraj po roli i nazwie, nie po klasach CSS. Czekaj na stan (`await expect(...)`), nie przez określony czas.
+- Testy mają wspólną bazę, więc nazwy twórz przez `unique()`.
+
 ## Na koniec
 
 - Upewnij się, że nowy test nie przechodzi, gdy zepsujesz sprawdzany kod. Potem przywróć kod.

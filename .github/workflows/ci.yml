@@ -41,7 +41,7 @@ jobs:
           coverage: none
 
       - name: Install Composer dependencies
-        run: composer ci --no-interaction --prefer-dist 2>/dev/null || composer install --no-interaction --prefer-dist --no-progress
+        run: composer install --no-interaction --prefer-dist --no-progress
 
       - name: Prepare .env for CI
         run: |

@@ -14,12 +14,20 @@ class LoginRequest extends FormRequest
     private const MAX_ATTEMPTS = 5;
 
     /**
+     * Failed attempts a minute from one address, for all accounts together. Higher, because
+     * people in one office often share an address.
+     */
+    private const MAX_ATTEMPTS_PER_IP = 30;
+
+    /**
      * @return array<string, array<int, string>>
      */
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            // The database ignores some invisible characters, so "email" alone would let one
+            // account be tried under many spellings, each with its own limit.
+            'email' => ['required', 'string', 'email:filter'],
             'password' => ['required', 'string'],
         ];
     }
@@ -29,11 +37,8 @@ class LoginRequest extends FormRequest
      */
     public function authenticate(): void
     {
-        if (RateLimiter::tooManyAttempts($this->throttleKey(), self::MAX_ATTEMPTS)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($this->throttleKey())]),
-            ]);
-        }
+        $this->ensureIsNotRateLimited($this->throttleKey(), self::MAX_ATTEMPTS);
+        $this->ensureIsNotRateLimited($this->ipThrottleKey(), self::MAX_ATTEMPTS_PER_IP);
 
         $isInactive = false;
 
@@ -49,6 +54,7 @@ class LoginRequest extends FormRequest
 
         if (! $loggedIn) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit($this->ipThrottleKey());
 
             throw ValidationException::withMessages([
                 'email' => __($isInactive ? 'auth.inactive' : 'auth.failed'),
@@ -56,6 +62,23 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function ensureIsNotRateLimited(string $key, int $maxAttempts): void
+    {
+        if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
+            throw ValidationException::withMessages([
+                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+            ]);
+        }
+    }
+
+    private function ipThrottleKey(): string
+    {
+        return 'login-ip:'.$this->ip();
     }
 
     private function throttleKey(): string

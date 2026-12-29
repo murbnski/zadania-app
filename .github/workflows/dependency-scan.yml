@@ -1,0 +1,72 @@
+name: Dependency scan
+
+# New vulnerabilities appear also when the code does not change, so this runs every day.
+# It fails only for critical ones that already have a fix. GitHub then sends an e-mail.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Scan composer.lock and package-lock.json
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          # All npm packages here are development ones: they build the CSS and JavaScript.
+          TRIVY_INCLUDE_DEV_DEPS: 'true'
+        with:
+          scan-type: fs
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          scanners: vuln
+
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      # A problem in one image must not hide the others.
+      fail-fast: false
+      matrix:
+        # Services from docker-compose.yml.
+        service: [web, db, redis]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Get the image
+        id: image
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          image=$(docker compose config --format json | jq -r --arg s "$SERVICE" '.services[$s].image // empty')
+
+          if [ -n "$image" ]; then
+            docker pull --quiet "$image"
+          else
+            image="scan-$SERVICE"
+            docker build --pull --tag "$image" .
+          fi
+
+          echo "name=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Scan the image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.name }}
+          # System packages only. Tools bundled by the authors of an image, e.g. gosu in mysql,
+          # can be updated only by them, so they would keep this job red.
+          vuln-type: os
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          scanners: vuln

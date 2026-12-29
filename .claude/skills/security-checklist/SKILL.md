@@ -36,6 +36,13 @@ Przejdź punkty, których dotyczy zmiana. Problem zgłaszaj z plikiem i linią, 
 - Seedery z kontami testowymi nie działają na produkcji.
 - Komunikaty błędów nie zdradzają szczegółów technicznych.
 
+## Wdrożenie
+
+- Przed migracją na produkcji zawsze powstaje kopia bazy. Bez udanej kopii wdrożenie się nie zaczyna (`scripts/deploy.sh`).
+- Na serwer trafia tylko commit, który przeszedł CI po pushu do `main`, a nie najnowszy stan gałęzi.
+- Migracja działa także z poprzednią wersją kodu, bo wycofanie przywraca kod, ale nie bazę. Usunięcie lub zmianę nazwy kolumny rób w osobnym, późniejszym wdrożeniu.
+- Nowa akcja zewnętrzna w workflow jest przypięta do pełnego SHA, a `permissions` daje tylko to, co potrzebne.
+
 ## Testy
 
 - Każda nowa blokada ma test `assertForbidden()` dla zapisu, a nie tylko dla wyświetlenia strony.

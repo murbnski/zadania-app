@@ -124,6 +124,9 @@ class UserManagementTest extends TestCase
             'role' => 'szef',
         ]))->assertSessionHasErrors(['first_name', 'email', 'password', 'phone', 'role']);
 
+        // Such an address could not log in, see LoginRequest.
+        $this->post('/users', $this->formData(['email' => "e\u{FE0F}wa@example.com"]))->assertSessionHasErrors('email');
+
         $this->assertDatabaseCount('users', 1);
     }
 

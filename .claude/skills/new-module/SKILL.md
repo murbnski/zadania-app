@@ -13,7 +13,8 @@ Pracuj na gałęzi `feature/...` od aktualnego `main`. Stosuj też skille `larav
 
 - Dodaj `case Tasks = 'tasks';` i polską nazwę w `label()` w `app/Enums/Module.php`.
 - W nowej migracji wstaw wiersze do `permissions` (`module`, `action`, `label`), tylko dla akcji, które moduł ma: `view`, `add`, `edit`, `delete`. Seeder nie działa na produkcji, więc nie może tego robić.
-- Enum i migrację wdrażaj razem. Wiersz bez wpisu w enumie psuje ekran uprawnień.
+- Enum i migrację wdrażaj razem. Automatyczne wycofanie jest wtedy bezpieczne, bo nikt nie ma jeszcze nowych uprawnień.
+- Zanim usuniesz moduł z enuma, w osobnym, wcześniejszym wdrożeniu usuń migracją jego wiersze z `permissions`. Inaczej osoby z tym uprawnieniem dostaną błąd 500, a administrator nie otworzy `/permissions`.
 - W `down()` usuń tylko wiersze tego modułu.
 
 Ekran `/permissions` pokaże moduł sam. Administrator ma dostęp od razu, pozostali po nadaniu uprawnień.
@@ -22,6 +23,7 @@ Ekran `/permissions` pokaże moduł sam. Administrator ma dostęp od razu, pozos
 
 - Tabele z jawnym `constrained('nazwa_tabeli')` i świadomie wybranym zachowaniem przy usuwaniu.
 - Nie zmieniaj migracji, które są już na `main`.
+- Migracje pisz według skilla `laravel-migration-safety`.
 - Zapis przez FormRequest z polskimi nazwami pól w `lang/pl/validation.php`.
 
 ## 3. Trasy

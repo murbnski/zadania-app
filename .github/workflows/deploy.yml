@@ -6,12 +6,29 @@ on:
     types: [completed]
     branches: [main]
 
+permissions:
+  contents: read
+
+# One deployment at a time. A running one is never cancelled halfway.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    # The branch filter compares only the name, and a fork can have its own "main".
+    # Only a push to this repository may deploy.
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
     runs-on: ubuntu-latest
     environment: production
     steps:
+      # The commit that passed CI, not the newest one on main.
+      - name: Checkout the tested commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+
       - name: Setup SSH
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -24,27 +41,13 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
+      # Backup, release and rollback are in scripts/deploy.sh.
       - name: Deploy to VPS
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
-          ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" "
-            set -euo pipefail
-            cd '${DEPLOY_PATH}'
-            git fetch --all --prune
-            git reset --hard origin/main
-            docker run --rm -v '${DEPLOY_PATH}':/app -w /app node:22-alpine sh -c 'npm ci && npm run build'
-            docker compose up -d --build
-            docker compose exec -T web composer install --no-dev --optimize-autoloader --no-interaction
-            docker compose exec -T web php artisan migrate --force
-            docker compose exec -T web php artisan config:cache
-            docker compose exec -T web php artisan route:cache
-            docker compose exec -T web php artisan view:cache
-            docker compose ps
-            # /up shows that the app starts, /login also needs the session store and the built assets.
-            docker compose exec -T web curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/up
-            docker compose exec -T web curl -fsS -o /dev/null --max-time 10 --retry 10 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/login
-            echo 'Health check passed.'
-          "
+          ssh -i ~/.ssh/id_deploy "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "bash -s -- '${DEPLOY_PATH}' '${DEPLOY_COMMIT}'" < scripts/deploy.sh
